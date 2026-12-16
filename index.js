@@ -1,32 +1,26 @@
+require("dotenv").config();
 
-const botName = "DANI-MD";
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require("@whiskeysockets/baileys");
 
-const menu = `
-╔════════════════════╗
-       🤖 DANI-MD
-   WHATSAPP BOT MENU
-╚════════════════════╝
+async function startBot() {
+  const { state, saveCreds } = await useMultiFileAuthState("session");
 
-🔗 GROUP PROTECTION
-• .antilink — Anti Link
-• .antispam — Anti Spam
-• .antimention — Group Mention
+  const sock = makeWASocket({ auth: state });
 
-👋 GROUP MANAGEMENT
-• .welcome — Welcome Message
-• .goodbye — Goodbye Message
-• .help — Help Menu
+  sock.ev.on("creds.update", saveCreds);
 
-⚙️ BOT SETTINGS
-• .menu — Main Menu
-• .status — Bot Status
-• .about — About Bot
+  sock.ev.on("group-participants.update", async (update) => {
+    if (update.action === "add") {
+      for (const user of update.participants) {
+        await sock.sendMessage(update.id, {
+          text: `👋 Welcome @${user.split("@")[0]} to the group!`,
+          mentions: [user]
+        });
+      }
+    }
+  });
 
-╔════════════════════╗
-       POWERED BY DANI
-╚════════════════════╝
+  console.log("DANI-MD Started");
+}
 
-خوش آمدید! Welcome to DANI-MD
-`;
-
-console.log(menu);
+startBot().catch(console.error);
